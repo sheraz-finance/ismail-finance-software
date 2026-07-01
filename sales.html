@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pauvlet Sales (Debits)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        danger: '#ef4444',
+                        success: '#22c55e',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans h-screen flex flex-col">
+
+    <!-- Navbar -->
+   <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex-shrink-0 flex items-center">
+                <span class="font-bold text-xl tracking-tight">Pauvlet Ledger</span>
+            </div>
+
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="text-sm hover:text-green-400 transition">Ledger</a>
+                <a href="sales.html" class="text-sm hover:text-green-400 transition">Sales</a>
+                <a href="recoveries.html" class="text-sm hover:text-green-400 transition">Recoveries</a>
+                <a href="customers.html" class="text-sm hover:text-green-400 transition">Customers</a>
+                <a href="dashboard.html" class="text-sm font-bold text-green-400 border border-green-400 px-3 py-1 rounded transition">Analytics</a>
+            </div>
+
+            <div class="flex items-center md:hidden">
+                <button id="mobileMenuBtn" class="text-gray-300 hover:text-white focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden md:hidden bg-slate-800 border-t border-slate-700">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+            <a href="index.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Ledger</a>
+            <a href="sales.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Sales</a>
+            <a href="recoveries.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Recoveries</a>
+            <a href="customers.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Customers</a>
+            <a href="dashboard.html" class="block px-3 py-2 rounded-md hover:bg-slate-700 text-green-400">Analytics</a>
+        </div>
+    </div>
+</nav>
+    <main class="max-w-7xl mx-auto w-full flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6 relative">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-gray-700">Sales History (Debits)</h2>
+                <p class="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                    Live Sync Active
+                </p>
+            </div>
+            
+            <div class="flex w-full sm:w-auto gap-2">
+                <input type="text" id="searchInput" placeholder="Search customer or item..." class="flex-1 sm:w-64 text-sm p-2 border border-gray-300 rounded-md focus:outline-none focus:border-slate-500 shadow-sm">
+                <button onclick="showModal()" class="shrink-0 bg-red-500 text-white px-4 py-2 rounded-md text-sm font-semibold hover:bg-red-600 transition shadow-sm">
+                    + Add New Sale
+                </button>
+            </div>
+        </div>
+
+        <div id="salesListContainer" class="flex flex-col gap-3 pb-8">
+            <div class="text-center p-8 text-gray-400 text-sm bg-white rounded-xl border border-gray-100 shadow-sm">
+                Fetching latest sales data...
+            </div>
+        </div>
+
+    </main>
+
+    <div id="addSaleModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden flex flex-col transform transition-all">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+                <h2 class="font-bold text-gray-700">Log New Sale (Debit)</h2>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-6">
+                <form id="newSaleForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Select Customer</label>
+                        <select id="saleCustomer" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm bg-white">
+                            <option value="">Loading customers...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Description / Item</label>
+                        <input type="text" id="saleDescription" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm" placeholder="e.g., Medicine Delivery">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Amount (Rs)</label>
+                        <input type="number" id="saleAmount" required min="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm">
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-red-500 text-white font-medium py-2 px-4 rounded-md hover:bg-red-600 transition duration-150 mt-4 shadow-sm">
+                        Save Sale to Ledger
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // REPLACE WITH YOUR ACTUAL WEB APP URL
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxnE5Ls03O0gyMRsJ0Rm99Zc5u76w2r3_dq9YYm_t1mQ1NjJAAEy-k_ty2miYTUJeqY-g/exec';
+        
+        let allCustomers = [];
+        let allTransactions = [];
+        let lastDataHash = "";
+        
+        const salesListContainer = document.getElementById('salesListContainer');
+        const searchInput = document.getElementById('searchInput');
+        const customerDropdown = document.getElementById('saleCustomer');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchData();
+            setInterval(fetchData, 10000); 
+        });
+
+        async function fetchData() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                if (!response.ok) throw new Error('Network response failed');
+                
+                const data = await response.json();
+                const currentDataHash = JSON.stringify(data.customers) + JSON.stringify(data.transactions);
+                
+                if (currentDataHash !== lastDataHash) {
+                    allCustomers = data.customers || [];
+                    allTransactions = data.transactions || [];
+                    lastDataHash = currentDataHash;
+                    
+                    populateDropdown();
+                    renderSales();
+                }
+            } catch (error) {
+                console.error('Failed to sync data:', error);
+            }
+        }
+
+        // --- Populate the Form Dropdown ---
+        function populateDropdown() {
+            customerDropdown.innerHTML = '<option value="">-- Select a Customer --</option>';
+            
+            // Sort customers alphabetically for the dropdown
+            const sortedCustomers = [...allCustomers].sort((a, b) => a.customer_name.localeCompare(b.customer_name));
+            
+            sortedCustomers.forEach(cust => {
+                if(cust.customer_name) {
+                    const opt = document.createElement('option');
+                    opt.value = cust.customer_name;
+                    opt.innerText = cust.customer_name;
+                    customerDropdown.appendChild(opt);
+                }
+            });
+        }
+
+        // --- Render the Sales List ---
+        function renderSales() {
+            const searchTerm = searchInput.value.toLowerCase();
+            salesListContainer.innerHTML = '';
+
+            // 1. Filter ONLY 'Debit' transactions
+            let salesTxs = allTransactions.filter(tx => tx.transaction_type === 'Debit');
+            
+            // 2. Sort Newest to Oldest
+            salesTxs.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // 3. Apply Search Filter (Search by customer name OR description)
+            if (searchTerm) {
+                salesTxs = salesTxs.filter(tx => 
+                    (tx.customer_name && tx.customer_name.toLowerCase().includes(searchTerm)) ||
+                    (tx.description && tx.description.toLowerCase().includes(searchTerm))
+                );
+            }
+
+            if (salesTxs.length === 0) {
+                salesListContainer.innerHTML = '<div class="p-8 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100">No sales transactions found.</div>';
+                return;
+            }
+
+            // 4. Build the HTML list
+            salesTxs.forEach(tx => {
+                const txDate = new Date(tx.date).toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+                const amt = parseFloat(tx.amount) || 0;
+
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 hover:shadow-md transition duration-150";
+                
+                card.innerHTML = `
+                    <div class="flex flex-col min-w-0">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5">${txDate}</span>
+                        <h3 class="text-sm font-bold text-gray-800 truncate">${tx.customer_name}</h3>
+                    </div>
+                    
+                    <div class="flex flex-row items-center justify-between sm:justify-end w-full sm:w-auto gap-4 sm:gap-8 bg-red-50 sm:bg-transparent p-3 sm:p-0 rounded-lg sm:rounded-none border sm:border-none border-red-100">
+                        
+                        <div class="flex flex-col text-left sm:text-right flex-1 sm:flex-auto min-w-0">
+                            <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider truncate">Description</span>
+                            <span class="text-sm text-gray-700 truncate">${tx.description}</span>
+                        </div>
+                        
+                        <div class="flex flex-col text-right sm:border-l sm:border-gray-200 sm:pl-8 shrink-0">
+                            <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Debit Amount</span>
+                            <span class="text-sm font-bold text-danger">Rs. ${amt.toLocaleString('en-IN')}</span>
+                        </div>
+                        
+                    </div>
+                `;
+                salesListContainer.appendChild(card);
+            });
+        }
+
+        // Live Search Filtering
+        searchInput.addEventListener('input', renderSales);
+
+        // --- Form Submission Logic ---
+        document.getElementById('newSaleForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerText = 'Saving...';
+
+            const payload = {
+                action: 'add_transaction',
+                date: new Date().toISOString(),
+                customer_name: customerDropdown.value,
+                description: document.getElementById('saleDescription').value.trim(),
+                transaction_type: 'Debit', // Hardcoded as Debit for sales
+                amount: parseFloat(document.getElementById('saleAmount').value)
+            };
+
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    redirect: 'follow', 
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('Failed to post data');
+
+                this.reset();
+                hideModal();
+                
+                salesListContainer.innerHTML = '<div class="p-8 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100">Syncing database...</div>';
+                await fetchData();
+
+            } catch (error) {
+                console.error('Error saving sale:', error);
+                alert('Failed to save sale. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Save Sale to Ledger';
+            }
+        });
+
+        // --- Modal Controls ---
+        const modal = document.getElementById('addSaleModal');
+        function showModal() {
+            modal.classList.remove('hidden');
+        }
+        function hideModal() {
+            modal.classList.add('hidden');
+        }
+
+          // Mobile Hamburger Logic
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+
+mobileMenuBtn.addEventListener('click', () => {
+    mobileMenu.classList.toggle('hidden');
+});
+    </script>
+</body>
+</html>

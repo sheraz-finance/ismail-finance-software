@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pauvlet Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans h-screen flex flex-col">
+
+    <!-- Navbar -->
+   <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex-shrink-0 flex items-center">
+                <span class="font-bold text-xl tracking-tight">Pauvlet Ledger</span>
+            </div>
+
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="text-sm hover:text-green-400 transition">Ledger</a>
+                <a href="sales.html" class="text-sm hover:text-green-400 transition">Sales</a>
+                <a href="recoveries.html" class="text-sm hover:text-green-400 transition">Recoveries</a>
+                <a href="customers.html" class="text-sm hover:text-green-400 transition">Customers</a>
+                <a href="dashboard.html" class="text-sm font-bold text-green-400 border border-green-400 px-3 py-1 rounded transition">Analytics</a>
+            </div>
+
+            <div class="flex items-center md:hidden">
+                <button id="mobileMenuBtn" class="text-gray-300 hover:text-white focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden md:hidden bg-slate-800 border-t border-slate-700">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+            <a href="index.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Ledger</a>
+            <a href="sales.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Sales</a>
+            <a href="recoveries.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Recoveries</a>
+            <a href="customers.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Customers</a>
+            <a href="dashboard.html" class="block px-3 py-2 rounded-md hover:bg-slate-700 text-green-400">Analytics</a>
+        </div>
+    </div>
+</nav>
+
+
+    <main class="max-w-7xl mx-auto w-full flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
+        
+        <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-base sm:text-lg font-bold text-gray-700">Financial Overview</h2>
+            <div class="flex items-center gap-2">
+                <label for="yearSelector" class="text-sm font-medium text-gray-500">Filter Year:</label>
+                <select id="yearSelector" class="border border-gray-300 rounded-md p-1.5 text-sm shadow-sm focus:outline-none focus:border-slate-500 font-bold text-slate-700 bg-slate-50">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-6">
+            <div class="bg-white p-2 sm:p-6 rounded-lg sm:rounded-xl shadow-sm border border-gray-100 flex flex-col justify-center items-center text-center overflow-hidden">
+                <h2 class="text-[10px] sm:text-sm text-gray-500 font-bold uppercase sm:tracking-wider mb-1 sm:mb-2 truncate w-full">
+                    <span class="hidden sm:inline">Total </span>Sales<span class="hidden lg:inline"> (Debit)</span>
+                </h2>
+                <p class="text-xs sm:text-3xl font-bold text-red-500 truncate w-full" id="totalSalesTxt">...</p>
+            </div>
+
+            <div class="bg-white p-2 sm:p-6 rounded-lg sm:rounded-xl shadow-sm border border-gray-100 flex flex-col justify-center items-center text-center overflow-hidden">
+                <h2 class="text-[10px] sm:text-sm text-gray-500 font-bold uppercase sm:tracking-wider mb-1 sm:mb-2 truncate w-full">
+                    <span class="hidden sm:inline">Total </span>Recoveries<span class="hidden lg:inline"> (Credit)</span>
+                </h2>
+                <p class="text-xs sm:text-3xl font-bold text-green-600 truncate w-full" id="totalRecoveriesTxt">...</p>
+            </div>
+            
+            <div class="bg-white p-2 sm:p-6 rounded-lg sm:rounded-xl shadow-sm border border-gray-100 flex flex-col justify-center items-center text-center overflow-hidden">
+                <h2 class="text-[10px] sm:text-sm text-gray-500 font-bold uppercase sm:tracking-wider mb-1 sm:mb-2 truncate w-full">
+                    Commission<span class="hidden sm:inline"> (2%)</span>
+                </h2>
+                <p class="text-xs sm:text-3xl font-bold text-blue-600 truncate w-full" id="totalCommissionTxt">...</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                <h2 class="text-base sm:text-lg font-bold text-gray-700 mb-4 text-center">Top 10 Debtors (End of Year)</h2>
+                <div class="relative w-full h-64 sm:h-72 md:h-80">
+                    <canvas id="debtorsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                <h2 class="text-base sm:text-lg font-bold text-gray-700 mb-4 text-center">Top 10 Recoveries (Yearly)</h2>
+                <div class="relative w-full h-64 sm:h-72 md:h-80">
+                    <canvas id="recoveriesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxnE5Ls03O0gyMRsJ0Rm99Zc5u76w2r3_dq9YYm_t1mQ1NjJAAEy-k_ty2miYTUJeqY-g/exec'; // Ensure this is your deployed URL
+
+        let globalData = null;
+        let debtorsChartInstance = null;
+        let recoveriesChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', fetchDashboardData);
+
+        async function fetchDashboardData() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                if (!response.ok) throw new Error('Network response was not ok');
+                
+                globalData = await response.json();
+                initializeYearFilter();
+
+            } catch (error) {
+                console.error('Data load error:', error);
+                document.getElementById('totalSalesTxt').innerText = "Error";
+                document.getElementById('totalRecoveriesTxt').innerText = "Error";
+                document.getElementById('totalCommissionTxt').innerText = "-";
+            }
+        }
+
+        function initializeYearFilter() {
+            const years = new Set();
+            const currentYear = new Date().getFullYear();
+            years.add(currentYear); // Ensure current year is always an option
+
+            // Extract all active years from the database
+            globalData.transactions.forEach(tx => {
+                const y = new Date(tx.date).getFullYear();
+                if (y) years.add(y);
+            });
+            globalData.recoveries.forEach(rec => {
+                const y = new Date(rec.date).getFullYear();
+                if (y) years.add(y);
+            });
+
+            // Sort newest to oldest
+            const sortedYears = Array.from(years).sort((a, b) => b - a);
+
+            const selectEl = document.getElementById('yearSelector');
+            selectEl.innerHTML = '';
+            sortedYears.forEach(year => {
+                const opt = document.createElement('option');
+                opt.value = year;
+                opt.innerText = year;
+                selectEl.appendChild(opt);
+            });
+
+            selectEl.value = currentYear;
+            
+            // Listen for changes and redraw the dashboard
+            selectEl.addEventListener('change', (e) => {
+                processAnalytics(parseInt(e.target.value));
+            });
+
+            // Initial render
+            processAnalytics(currentYear);
+        }
+
+        function processAnalytics(selectedYear) {
+            let totalYearlySales = 0;
+            let totalYearlyRecoveries = 0;
+            const debtorMap = {};
+            const recoveryMap = {};
+
+            // --- 1. Process Transactions ---
+            globalData.transactions.forEach(tx => {
+                const txDate = new Date(tx.date);
+                const txYear = txDate.getFullYear();
+                const amt = parseFloat(tx.amount) || 0;
+
+                // Cumulative Debt calculation up to the end of the selected year
+                if (txYear <= selectedYear) {
+                    if (!debtorMap[tx.customer_name]) debtorMap[tx.customer_name] = 0;
+                    if (tx.transaction_type === 'Debit') debtorMap[tx.customer_name] += amt;
+                    if (tx.transaction_type === 'Credit') debtorMap[tx.customer_name] -= amt;
+                }
+
+                // Strictly Sales within the selected year
+                if (txYear === selectedYear && tx.transaction_type === 'Debit') {
+                    totalYearlySales += amt;
+                }
+            });
+
+            // Filter Top 10 Debtors
+            const topDebtors = Object.keys(debtorMap)
+                .map(name => ({ name, balance: debtorMap[name] }))
+                .filter(c => c.balance > 0)
+                .sort((a, b) => b.balance - a.balance)
+                .slice(0, 10);
+
+            // --- 2. Process Recoveries ---
+            globalData.recoveries.forEach(rec => {
+                const recDate = new Date(rec.date);
+                const amt = parseFloat(rec.amount) || 0;
+
+                // Strictly Recoveries within the selected year
+                if (recDate.getFullYear() === selectedYear) {
+                    totalYearlyRecoveries += amt;
+                    if (!recoveryMap[rec.customer_name]) recoveryMap[rec.customer_name] = 0;
+                    recoveryMap[rec.customer_name] += amt;
+                }
+            });
+
+            // Filter Top 10 Recoveries
+            const topRecoveries = Object.keys(recoveryMap)
+                .map(name => ({ name, totalRec: recoveryMap[name] }))
+                .sort((a, b) => b.totalRec - a.totalRec)
+                .slice(0, 10);
+
+            const estimatedCommission = totalYearlyRecoveries * 0.02;
+
+            // --- 3. Update DOM ---
+            document.getElementById('totalSalesTxt').innerText = 'Rs. ' + totalYearlySales.toLocaleString('en-IN');
+            document.getElementById('totalRecoveriesTxt').innerText = 'Rs. ' + totalYearlyRecoveries.toLocaleString('en-IN');
+            document.getElementById('totalCommissionTxt').innerText = 'Rs. ' + estimatedCommission.toLocaleString('en-IN');
+
+            // --- 4. Draw/Redraw Charts ---
+            debtorsChartInstance = drawBarChart(
+                'debtorsChart', 
+                debtorsChartInstance,
+                topDebtors.map(d => d.name), 
+                topDebtors.map(d => d.balance), 
+                'Outstanding Balance (Rs)', 
+                '#ef4444' // Red
+            );
+
+            recoveriesChartInstance = drawBarChart(
+                'recoveriesChart', 
+                recoveriesChartInstance,
+                topRecoveries.map(r => r.name), 
+                topRecoveries.map(r => r.totalRec), 
+                'Total Recovered (Rs)', 
+                '#3b82f6' // Blue
+            );
+        }
+
+        // Updated chart function handles destroying the old chart before drawing the new one
+        function drawBarChart(canvasId, existingChartInstance, labels, dataPoints, datasetLabel, barColor) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            // Critical fix: Destroy previous chart on that canvas so they don't overlap when the year changes
+            if (existingChartInstance) {
+                existingChartInstance.destroy();
+            }
+            
+            return new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: datasetLabel,
+                        data: dataPoints,
+                        backgroundColor: barColor,
+                        borderRadius: 4, 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += 'Rs. ' + context.parsed.y.toLocaleString('en-IN');
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    if (value >= 1000) return 'Rs. ' + (value / 1000) + 'k';
+                                    return 'Rs. ' + value;
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Mobile Hamburger Logic
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+
+mobileMenuBtn.addEventListener('click', () => {
+    mobileMenu.classList.toggle('hidden');
+});
+    </script>
+</body>
+</html>

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>Ledger Dashboard - Customer View</title>
+     <script src="https://cdn.tailwindcss.com"></script>
+       <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        danger: '#ef4444',
+                        success: '#22c55e',
+                    }
+                }
+            }
+        }
+      </script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans h-screen flex flex-col">
+
+    <!-- Navbar -->
+   <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex-shrink-0 flex items-center">
+                <span class="font-bold text-xl tracking-tight">Pauvlet Ledger</span>
+            </div>
+
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="text-sm hover:text-green-400 transition">Ledger</a>
+                <a href="sales.html" class="text-sm hover:text-green-400 transition">Sales</a>
+                <a href="recoveries.html" class="text-sm hover:text-green-400 transition">Recoveries</a>
+                <a href="customers.html" class="text-sm hover:text-green-400 transition">Customers</a>
+                <a href="dashboard.html" class="text-sm font-bold text-green-400 border border-green-400 px-3 py-1 rounded transition">Analytics</a>
+            </div>
+
+            <div class="flex items-center md:hidden">
+                <button id="mobileMenuBtn" class="text-gray-300 hover:text-white focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden md:hidden bg-slate-800 border-t border-slate-700">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+            <a href="index.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Ledger</a>
+            <a href="sales.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Sales</a>
+            <a href="recoveries.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Recoveries</a>
+            <a href="customers.html" class="block px-3 py-2 rounded-md hover:bg-slate-700">Customers</a>
+            <a href="dashboard.html" class="block px-3 py-2 rounded-md hover:bg-slate-700 text-green-400">Analytics</a>
+        </div>
+    </div>
+</nav>
+
+    <!-- Main Workspace Layout -->
+    <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col md:flex-row overflow-hidden pt-4 pb-4 px-4 sm:px-6 gap-6">
+        
+   <div class="w-full md:w-1/3 lg:w-1/4 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden h-full">
+    <div class="p-4 border-b border-gray-100 bg-slate-50 flex flex-col gap-3">
+        <div class="flex justify-between items-center">
+            <h2 class="font-bold text-gray-700">Customers</h2>
+            <button onclick="showNewCustomerForm()" class="text-xs bg-white text-slate-900 px-3 py-1.5 border border-gray-300 rounded-md shadow-sm font-semibold hover:bg-gray-100 transition">
+                + New
+            </button>
+        </div>
+        <input type="text" id="customerSearch" placeholder="Search customers..." class="w-full text-sm p-2 border border-gray-300 rounded-md focus:outline-none focus:border-slate-500 shadow-sm">
+    </div>
+    
+    <div id="customerList" class="flex-1 overflow-y-auto divide-y divide-gray-50">
+        <div class="p-4 text-sm text-gray-500 text-center">Loading customers...</div>
+    </div>
+    </div>
+
+        <!-- Right Main Area: Dynamic Ledger & Forms -->
+        <div class="w-full md:w-2/3 lg:w-3/4 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden h-full relative">
+            
+            <!-- Default Empty State -->
+            <div id="welcomeState" class="flex-1 flex flex-col items-center justify-center text-gray-400 p-8">
+                <svg class="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <p class="text-lg">Select a customer from the directory to view their ledger.</p>
+            </div>
+
+            <!-- Customer Specific Ledger View (Hidden by default) -->
+            <div id="customerDetailView" class="hidden flex-col h-full">
+                <!-- Ledger Header -->
+                <div class="p-6 border-b border-gray-100 flex justify-between items-end bg-slate-50">
+                    <div>
+                        <h2 id="detailCustomerName" class="text-2xl font-bold text-slate-900">Customer Name</h2>
+                        <p class="text-sm text-gray-500 mt-1">Current Balance: <span id="detailCustomerBalance" class="font-bold">Rs. 0</span></p>
+                    </div>
+                    <button id="generateStatementBtn" onclick="generateStatement()" class="text-sm bg-slate-900 text-white px-4 py-2 rounded-md font-medium hover:bg-slate-800 transition shadow-sm">
+                        Generate Statement
+                    </button>
+                </div>
+                
+                <!-- Ledger Table -->
+                <div class="flex-1 overflow-y-auto">
+                    <table class="min-w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-white text-gray-600 sticky top-0 border-b border-gray-100 shadow-sm">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">Date</th>
+                                <th class="px-6 py-3 font-semibold">Description</th>
+                                <th class="px-6 py-3 font-semibold text-right">Debit</th>
+                                <th class="px-6 py-3 font-semibold text-right">Credit</th>
+                                <th class="px-6 py-3 font-semibold text-right">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailLedgerBody" class="divide-y divide-gray-50">
+                            <!-- JS injects rows here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- New Transaction Form Overlay (Hidden by default) -->
+            <div id="transactionFormOverlay" class="hidden absolute inset-0 bg-white z-10 flex-col">
+                <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+                    <h2 class="font-bold text-gray-700">Log New Transaction</h2>
+                    <button onclick="hideNewTransactionForm()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+                </div>
+                <div class="p-6 max-w-md mx-auto w-full">
+                    <form id="transactionForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Customer Name</label>
+                            <input type="text" id="customer" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm" placeholder="e.g., Ali Pharmacy">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Description / Item</label>
+                            <input type="text" id="description" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm" placeholder="Medicine Delivery">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Type</label>
+                                <select id="type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm">
+                                    <option value="Debit">Debit (Sale)</option>
+                                    <option value="Credit">Credit (Recovery)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Amount (Rs)</label>
+                                <input type="number" id="amount" required min="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-slate-900 text-white font-medium py-2 px-4 rounded-md hover:bg-slate-800 transition duration-150 mt-4">
+                            Save to Ledger
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        <div id="newCustomerFormOverlay" class="hidden absolute inset-0 bg-white z-20 flex-col">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+                <h2 class="font-bold text-gray-700">Add New Customer</h2>
+                <button onclick="hideNewCustomerForm()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+            </div>
+            <div class="p-6 max-w-md mx-auto w-full">
+                <form id="newCustomerForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Customer Name</label>
+                        <input type="text" id="newCustomerName" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm" placeholder="e.g., Ali Pharmacy">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Phone / Contact</label>
+                        <input type="text" id="newCustomerContact" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm" placeholder="e.g., 03331234567">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-900 text-white font-medium py-2 px-4 rounded-md hover:bg-slate-800 transition duration-150 mt-4">
+                        Save Customer
+                    </button>
+                </form>
+            </div>
+    </div>
+
+    <div id="statementDateModal" class="hidden absolute inset-0 bg-white bg-opacity-90 z-30 flex items-center justify-center p-4">
+    <div class="bg-white border border-gray-200 shadow-xl rounded-xl w-full max-w-sm overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+            <h2 class="font-bold text-gray-700">Select Statement Period</h2>
+            <button onclick="hideStatementModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Start Date</label>
+                <input type="date" id="statementStartDate" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">End Date</label>
+                <input type="date" id="statementEndDate" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-slate-500 focus:ring-slate-500 border p-2 text-sm">
+            </div>
+            <button onclick="processAndDownloadPDF()" class="w-full bg-slate-900 text-white font-medium py-2 px-4 rounded-md hover:bg-slate-800 transition duration-150 mt-4 flex justify-center items-center gap-2">
+                Download PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+        </div>
+    </main>
+
+   <script>
+// Paste your exact Google Apps Script Web App URL here
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxnE5Ls03O0gyMRsJ0Rm99Zc5u76w2r3_dq9YYm_t1mQ1NjJAAEy-k_ty2miYTUJeqY-g/exec';
+
+let allTransactions = []; 
+let allCustomers = [];
+let currentSelectedCustomer = null;
+
+const customerListEl = document.getElementById('customerList');
+const welcomeState = document.getElementById('welcomeState');
+const customerDetailView = document.getElementById('customerDetailView');
+const detailLedgerBody = document.getElementById('detailLedgerBody');
+const transactionFormOverlay = document.getElementById('transactionFormOverlay');
+const newCustomerFormOverlay = document.getElementById('newCustomerFormOverlay');
+
+document.addEventListener('DOMContentLoaded', fetchAndProcessData);
+
+// --- 1. Fetch Live Data from Google Sheets ---
+async function fetchAndProcessData() {
+    try {
+        const response = await fetch(SCRIPT_URL);
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        const data = await response.json();
+        allTransactions = data.transactions || [];
+        allCustomers = data.customers || [];
+        
+        buildCustomerDirectory();
+
+        if (currentSelectedCustomer) {
+            selectCustomer(currentSelectedCustomer);
+        }
+
+    } catch (error) {
+        console.error('Data load error:', error);
+        customerListEl.innerHTML = '<div class="p-4 text-danger text-sm">Failed to load live data from Google Sheets.</div>';
+    }
+}
+
+// --- 2. Build Sidebar Directory & Handle Search ---
+function buildCustomerDirectory() {
+    const customerMap = {};
+
+    // First, load all customers from the Customers sheet (even if they have 0 balance)
+    allCustomers.forEach(c => {
+        if (c.customer_name) {
+            customerMap[c.customer_name] = { name: c.customer_name, contact: c.contact, balance: 0 };
+        }
+    });
+
+    // Second, calculate balances from the Transactions sheet
+    allTransactions.forEach(tx => {
+        // If a transaction exists for a name not in the Customers sheet, add them anyway
+        if (!customerMap[tx.customer_name]) {
+            customerMap[tx.customer_name] = { name: tx.customer_name, contact: '', balance: 0 };
+        }
+        const amt = parseFloat(tx.amount) || 0;
+        if (tx.transaction_type === 'Debit') {
+            customerMap[tx.customer_name].balance += amt;
+        } else if (tx.transaction_type === 'Credit') {
+            customerMap[tx.customer_name].balance -= amt;
+        }
+    });
+
+    const customers = Object.values(customerMap).sort((a, b) => a.name.localeCompare(b.name));
+    customerListEl.innerHTML = '';
+    
+    if (customers.length === 0) {
+        customerListEl.innerHTML = '<div class="p-4 text-sm text-gray-500 text-center">No customers found.</div>';
+        return;
+    }
+
+    customers.forEach(cust => {
+        let colorClass = cust.balance > 0 ? 'text-danger' : 'text-success';
+        let balanceText = 'Rs. ' + Math.max(0, cust.balance).toLocaleString('en-IN');
+
+        const btn = document.createElement('button');
+        // Added a "customer-btn" class so the search bar can find it easily
+        btn.className = "customer-btn w-full text-left p-4 hover:bg-slate-100 transition focus:outline-none focus:bg-slate-100 block border-b border-gray-50";
+        btn.onclick = () => selectCustomer(cust.name);
+        btn.innerHTML = `
+            <div class="flex justify-between items-center">
+                <span class="font-semibold text-gray-800 customer-name-label">${cust.name}</span>
+                <span class="text-sm font-medium ${colorClass}">${balanceText}</span>
+            </div>
+            ${cust.contact ? `<div class="text-xs text-gray-400 mt-1">${cust.contact}</div>` : ''}
+        `;
+        customerListEl.appendChild(btn);
+    });
+}
+
+// Search Bar Logic
+document.getElementById('customerSearch').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const buttons = document.querySelectorAll('.customer-btn');
+    
+    buttons.forEach(btn => {
+        const name = btn.querySelector('.customer-name-label').innerText.toLowerCase();
+        if (name.includes(searchTerm)) {
+            btn.style.display = 'block';
+        } else {
+            btn.style.display = 'none';
+        }
+    });
+});
+
+// --- 3. Render Specific Customer Ledger ---
+function selectCustomer(customerName) {
+    currentSelectedCustomer = customerName;
+    welcomeState.classList.add('hidden');
+    transactionFormOverlay.classList.add('hidden');
+    newCustomerFormOverlay.classList.add('hidden');
+    customerDetailView.classList.remove('hidden');
+    customerDetailView.classList.add('flex');
+
+    const customerTxs = allTransactions.filter(tx => tx.customer_name === customerName);
+    customerTxs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    document.getElementById('detailCustomerName').innerText = customerName;
+    detailLedgerBody.innerHTML = '';
+
+    let runningBalance = 0;
+
+    customerTxs.forEach(tx => {
+        let debitAmount = '';
+        let creditAmount = '';
+        const amt = parseFloat(tx.amount) || 0;
+
+        if (tx.transaction_type === 'Debit') {
+            runningBalance += amt;
+            debitAmount = amt.toLocaleString('en-IN');
+        } else {
+            runningBalance -= amt;
+            creditAmount = amt.toLocaleString('en-IN');
+        }
+
+        let balanceColorClass = 'text-gray-800';
+        if (runningBalance > 100000) balanceColorClass = 'text-danger font-bold';
+        else if (runningBalance <= 0) balanceColorClass = 'text-success font-bold';
+
+        const formattedDate = new Date(tx.date).toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+
+        const row = document.createElement('tr');
+        row.className = "hover:bg-slate-50 transition duration-150";
+        row.innerHTML = `
+            <td class="px-6 py-4 text-gray-500">${formattedDate}</td>
+            <td class="px-6 py-4 text-gray-800">${tx.description}</td>
+            <td class="px-6 py-4 text-right text-danger font-medium">${debitAmount ? 'Rs. ' + debitAmount : '-'}</td>
+            <td class="px-6 py-4 text-right text-success font-medium">${creditAmount ? 'Rs. ' + creditAmount : '-'}</td>
+            <td class="px-6 py-4 text-right ${balanceColorClass}">Rs. ${runningBalance.toLocaleString('en-IN')}</td>
+        `;
+        detailLedgerBody.appendChild(row);
+    });
+
+    let headerColor = runningBalance > 0 ? 'text-danger' : 'text-success';
+    document.getElementById('detailCustomerBalance').className = `font-bold ${headerColor}`;
+    document.getElementById('detailCustomerBalance').innerText = 'Rs. ' + Math.max(0, runningBalance).toLocaleString('en-IN');
+}
+
+// --- 4. Form Submissions (Write to Google Sheets) ---
+
+// Add New Customer Form
+document.getElementById('newCustomerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+
+    const newCustomer = {
+        action: 'add_customer', // Tells Apps Script which sheet to use
+        customer_name: document.getElementById('newCustomerName').value.trim(),
+        contact: document.getElementById('newCustomerContact').value.trim()
+    };
+
+    try {
+        const response = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            redirect: 'follow', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newCustomer)
+        });
+
+        if (!response.ok) throw new Error('Failed to post data');
+
+        this.reset();
+        hideNewCustomerForm();
+        await fetchAndProcessData();
+        
+        // Auto-select the newly created customer
+        selectCustomer(newCustomer.customer_name);
+
+    } catch (error) {
+        console.error('Error saving customer:', error);
+        alert('Failed to save customer: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save Customer';
+    }
+});
+
+// Add New Transaction Form
+document.getElementById('transactionForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+
+    const newTx = {
+        action: 'add_transaction', // Tells Apps Script which sheet to use
+        date: new Date().toISOString(),
+        customer_name: document.getElementById('customer').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        transaction_type: document.getElementById('type').value,
+        amount: parseFloat(document.getElementById('amount').value)
+    };
+
+    try {
+        const response = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            redirect: 'follow', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newTx)
+        });
+
+        if (!response.ok) throw new Error('Failed to post data');
+
+        this.reset();
+        hideNewTransactionForm();
+        await fetchAndProcessData();
+        
+        if (newTx.customer_name) {
+            selectCustomer(newTx.customer_name);
+        }
+
+    } catch (error) {
+        console.error('Error saving transaction:', error);
+        alert('Failed to save to database: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save to Ledger';
+    }
+});
+
+// Basic UI toggles
+function showNewTransactionForm() {
+    welcomeState.classList.add('hidden');
+    customerDetailView.classList.add('hidden');
+    customerDetailView.classList.remove('flex');
+    newCustomerFormOverlay.classList.add('hidden');
+    transactionFormOverlay.classList.remove('hidden');
+    transactionFormOverlay.classList.add('flex');
+    if (currentSelectedCustomer) document.getElementById('customer').value = currentSelectedCustomer;
+}
+
+function hideNewTransactionForm() {
+    transactionFormOverlay.classList.add('hidden');
+    transactionFormOverlay.classList.remove('flex');
+    if (currentSelectedCustomer) selectCustomer(currentSelectedCustomer);
+    else welcomeState.classList.remove('hidden');
+}
+
+function showNewCustomerForm() {
+    welcomeState.classList.add('hidden');
+    customerDetailView.classList.add('hidden');
+    customerDetailView.classList.remove('flex');
+    transactionFormOverlay.classList.add('hidden');
+    newCustomerFormOverlay.classList.remove('hidden');
+    newCustomerFormOverlay.classList.add('flex');
+}
+
+function hideNewCustomerForm() {
+    newCustomerFormOverlay.classList.add('hidden');
+    newCustomerFormOverlay.classList.remove('flex');
+    if (currentSelectedCustomer) selectCustomer(currentSelectedCustomer);
+    else welcomeState.classList.remove('hidden');
+}
+
+// --- 5. PDF Generation Engine ---
+
+const statementDateModal = document.getElementById('statementDateModal');
+
+// Override the old generate button to show the modal instead
+function generateStatement() {
+    if (!currentSelectedCustomer) return;
+    
+    // Auto-fill dates (Start of current month to today)
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    
+    document.getElementById('statementStartDate').value = firstDay.toISOString().split('T')[0];
+    document.getElementById('statementEndDate').value = today.toISOString().split('T')[0];
+    
+    statementDateModal.classList.remove('hidden');
+    statementDateModal.classList.add('flex');
+}
+
+function hideStatementModal() {
+    statementDateModal.classList.add('hidden');
+    statementDateModal.classList.remove('flex');
+}
+
+function processAndDownloadPDF() {
+    if (!currentSelectedCustomer) return;
+
+    const startDateStr = document.getElementById('statementStartDate').value;
+    const endDateStr = document.getElementById('statementEndDate').value;
+
+    if (!startDateStr || !endDateStr) {
+        alert("Please select both start and end dates.");
+        return;
+    }
+
+    // Set time boundaries to cover the full days
+    const startObj = new Date(startDateStr);
+    startObj.setHours(0, 0, 0, 0);
+    const endObj = new Date(endDateStr);
+    endObj.setHours(23, 59, 59, 999);
+
+    // Filter transactions for the customer and sort by date
+    const customerTxs = allTransactions.filter(tx => tx.customer_name === currentSelectedCustomer);
+    customerTxs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    // Look up customer contact info if available
+    const custInfo = allCustomers.find(c => c.customer_name === currentSelectedCustomer);
+    const contactText = custInfo && custInfo.contact ? custInfo.contact : 'N/A';
+
+    let openingBalance = 0;
+    let tableRows = [];
+
+    // 1. Calculate Opening Balance & Build Rows
+    customerTxs.forEach(tx => {
+        const txDate = new Date(tx.date);
+        const amt = parseFloat(tx.amount) || 0;
+        const isDebit = tx.transaction_type === 'Debit';
+
+        if (txDate < startObj) {
+            // Add to Opening Balance
+            openingBalance += isDebit ? amt : -amt;
+        } else if (txDate >= startObj && txDate <= endObj) {
+            // Add to PDF table
+            tableRows.push([
+                txDate.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' }),
+                tx.description,
+                isDebit ? amt.toLocaleString('en-IN') : '-',
+                !isDebit ? amt.toLocaleString('en-IN') : '-'
+            ]);
+        }
+    });
+
+    // 2. Initialize PDF Document
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+
+    // --- 3. Draw Document Header ---
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(15, 23, 42); // slate-900
+    doc.text("STATEMENT OF ACCOUNT", 14, 20);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Period: ${startObj.toLocaleDateString('en-PK')} to ${endObj.toLocaleDateString('en-PK')}`, 14, 26);
+
+    // Billed From (Top Left)
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont("helvetica", "bold");
+    doc.text("BILLED FROM:", 14, 40);
+    doc.setFont("helvetica", "normal");
+    doc.text("Pauvlet Pharmacy", 14, 46);
+    doc.text("Contact: 021-111-111-xxx", 14, 52);
+
+    // Billed To (Top Right)
+    doc.setFont("helvetica", "bold");
+    doc.text("BILLED TO:", pageWidth - 14, 40, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.text(currentSelectedCustomer, pageWidth - 14, 46, { align: "right" });
+    doc.text(`Contact: ${contactText}`, pageWidth - 14, 52, { align: "right" });
+
+    // --- 4. Build the Table Data ---
+    let runningCalc = openingBalance;
+    const finalTableData = [];
+
+    // Insert Opening Balance Row
+    finalTableData.push([{ content: 'Opening Balance', colSpan: 4, styles: { fontStyle: 'bold', halign: 'right' } }, openingBalance.toLocaleString('en-IN')]);
+
+    // Insert Transaction Rows and calculate running balance
+    tableRows.forEach(row => {
+        const debitVal = row[2] !== '-' ? parseFloat(row[2].replace(/,/g, '')) : 0;
+        const creditVal = row[3] !== '-' ? parseFloat(row[3].replace(/,/g, '')) : 0;
+        runningCalc += (debitVal - creditVal);
+        
+        finalTableData.push([...row, runningCalc.toLocaleString('en-IN')]);
+    });
+
+    // Insert Closing Balance Row
+    finalTableData.push([{ content: 'Closing Balance', colSpan: 4, styles: { fontStyle: 'bold', halign: 'right', fillColor: [241, 245, 249] } }, { content: runningCalc.toLocaleString('en-IN'), styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } }]);
+
+    // --- 5. Draw Table using AutoTable ---
+    doc.autoTable({
+        startY: 62, // Pushed down to make room for the new Billed To/From headers
+        head: [['Date', 'Description', 'Debit (Rs)', 'Credit (Rs)', 'Balance (Rs)']],
+        body: finalTableData,
+        theme: 'striped',
+        headStyles: { fillColor: [15, 23, 42], textColor: 255 }, 
+        columnStyles: {
+            0: { cellWidth: 30 },
+            1: { cellWidth: 'auto' },
+            2: { cellWidth: 30, halign: 'right' },
+            3: { cellWidth: 30, halign: 'right' },
+            4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' }
+        },
+        styles: { fontSize: 9, cellPadding: 4 },
+        margin: { bottom: 30 } // Prevents the table from hitting the absolute bottom of the page
+    });
+
+    // --- 6. Draw the Zonal Manager Signature Block ---
+    // doc.lastAutoTable.finalY gives us the exact Y coordinate where the table finished drawing
+    let finalY = doc.lastAutoTable.finalY + 20; 
+
+    // Safety check: If the table ended so far down that the signature won't fit, push it to a new page
+    if (finalY + 30 > pageHeight - 20) {
+        doc.addPage();
+        finalY = 30;
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Approved by:", pageWidth - 14, finalY, { align: "right" });
+    
+    doc.setFontSize(11);
+    doc.text("M Ismail", pageWidth - 14, finalY + 6, { align: "right" });
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text("Zonal Manager", pageWidth - 14, finalY + 12, { align: "right" });
+    doc.text("Contact: 0333-XXXXXXX", pageWidth - 14, finalY + 18, { align: "right" }); // Replace with actual number
+
+    // --- 7. Page Numbers & Global Footer Disclaimer ---
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(150);
+        
+        // Footer text (Bottom Center)
+        const footerText = "Generated digitally via Pauvlet Ledger. All debits listed are inclusive of applicable sales taxes.";
+        doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });
+        
+        // Page numbers (Bottom Right)
+        doc.text(`Page ${i} of ${pageCount}`, pageWidth - 14, pageHeight - 10, { align: 'right' });
+    }
+
+    // --- 8. Save the PDF ---
+    const safeFilename = `${currentSelectedCustomer.replace(/\s+/g, '_')}_Statement_${startDateStr}.pdf`;
+    doc.save(safeFilename);
+    
+    // Close Modal
+    hideStatementModal();
+}
+
+// Mobile Hamburger Logic
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+
+mobileMenuBtn.addEventListener('click', () => {
+    mobileMenu.classList.toggle('hidden');
+});
+   </script>
+</body>
+</html>
